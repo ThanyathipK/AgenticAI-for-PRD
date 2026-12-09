@@ -872,32 +872,3 @@ sandboxed; the application fallback paths remain unit-tested with mocks.
 
 > `npm run preview` serves the built SPA with `vite preview`. Note that the `/api` **proxy is only configured for the dev server** (`server.proxy`), so in production you must proxy `/api` → `127.0.0.1:8000` yourself (or host the SPA from FastAPI).
 
----
-
-## Troubleshooting
-
-| Symptom | Fix |
-|---------|-----|
-| `503 Inference gateway unavailable` (or 502) | LM Studio is not running or its server is off. Start the **Developer / Local Server** on `localhost:1234` and load a model. |
-| **“LLM Offline” pill in the chat header** | Finding #40: the app no longer assumes the LLM is up | start LM Studio's Local Server on `localhost:1234` and load `LM_STUDIO_MODEL_FALLBACK`; the pill switches back to Idle automatically (20s poll or tab focus). |
-| 404 `/chat/completions` from LM Studio | The local server URL must be the OpenAI-compatible **`/v1`** endpoint; keep `LM_STUDIO_URL="http://localhost:1234/v1"`. |
-| Model "not found" error | Set `LM_STUDIO_MODEL_FALLBACK` to the exact model id shown in LM Studio, and load that model before loading the app. |
-| Slow first response | Local models warm up on first call and may need to load into VRAM/RAM; subsequent calls are faster. |
-| CORS errors in the browser | Make sure `CORS_ORIGINS` in `backend/.env` includes `http://localhost:3000`. |
-| SQLite table errors after switching DBs | Delete `backend/app.db` (and rerun) when toggling between SQLite and Postgres; migrations run on startup. |
-| `401 Unauthorized` on every project call | You are not signed in (or the token expired after `JWT_EXPIRATION_MINUTES`). Sign in again; the seeded system account needs `SYSTEM_USER_PASSWORD` set in `backend/.env`. |
-| `403` on `POST /api/auth/register` | `SIGNUP_ENABLED=false`; the UI hides the sign-up form for the same reason. Toggle it, or sign in with an existing account. |
-| **New Project** cannot be submitted | Sign in first. For **Skip & Create Empty**, enter a project name only. For **Create & Start Gatherer**, also enter PMO No., Author, and **Introduction & Executive Summary**. If the request still fails, inspect the inline error for a duplicate name or authentication problem. |
-| No semantic-memory recall / memory logs are skipped | `LM_STUDIO_EMBEDDING_MODEL` is not loaded in LM Studio (or `MEMORY_ENABLED=false`). This is fail-open by design; chat keeps working; load the embedding model to enable recall. |
-| Port already in use | `8000` (backend) or `3000` (vite) may be occupied; stop the other process or change ports in `package.json`. |
-
----
-
-## Security Notes
-
-- **Local-only inference:** prompts for both chat and multi-agent flow are sent to your local LM Studio instance - nothing leaves your machine to an LLM provider.
-- **JWT authentication & per-owner scoping:** accounts are created through `POST /api/auth/register` (gated by `SIGNUP_ENABLED`, canonical roles only) and passwords are stored as **bcrypt hashes** in `users.password_hash` - never in plaintext. Endpoints depend on `get_current_user`, which validates the Bearer token **and** re-resolves the `sub` against the database (so a deleted account or a token signed with another environment's secret is rejected with `401`). Project listings are scoped to the signed-in owner; projects created without an authenticated caller belong to the seeded system account (`00000000-0000-0000-0000-000000000000`) for local/demo use.
-- **Tokens travel in headers, not cookies:** the SPA stores the JWT and sends `Authorization: Bearer <token>`, which is why `CORS_ORIGINS` must never be `"*"` with credentials.
-- **Append-only audit log:** `artifact_event_logs` intentionally stores no foreign keys and is never updated/deleted - it exists purely for traceability.
-- **Lock enforcement** is server-side (`LockService`), not just UI-based: locked artifacts raise `409 Conflict` on mutation attempts, and locked/human-owned PRD parts are excluded from AI regeneration.
-- **Rate limiting & budget guards:** LLM-facing endpoints are rate-limited per client IP, and oversized payloads are rejected with `413` before any model work happens.
