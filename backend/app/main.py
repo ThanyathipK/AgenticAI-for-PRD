@@ -39,13 +39,13 @@ async def lifespan(app: FastAPI):
 
     Runs versioned Alembic migrations and seeds the default user on startup,
     replacing the deprecated ``@app.on_event("startup")`` handler. Also performs
-    a graceful LM Studio reachability probe (Finding #40): the app still boots
+    a graceful LM Studio reachability probe : the app still boots
     when the local LLM is offline, but a prominent warning is logged so operators
     and the UI (which surfaces the same signal via ``GET /api/health``) can react.
     """
     logger.info("Application startup: running migrations and seeding data...")
 
-    # Finding #39 hardening — fail loud instead of letting 429 protection
+    # hardening — fail loud instead of letting 429 protection
     # silently disappear. Refuses to boot when the in-process limiter is paired
     # with multiple uvicorn workers (each worker would keep its own counter),
     # unless the operator explicitly opts into that weaker posture.
@@ -71,7 +71,7 @@ async def lifespan(app: FastAPI):
     if recovered_jobs:
         logger.info("Recovered %d queued generation job(s) after restart.", recovered_jobs)
 
-    # Finding #40 — startup check: probe LM Studio without crashing the app.
+    # startup check: probe LM Studio without crashing the app.
     # The health probe never raises; this extra guard is belt-and-braces.
     try:
         llm_health = await check_lm_studio_health()

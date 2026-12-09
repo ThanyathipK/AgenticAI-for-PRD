@@ -216,7 +216,7 @@ class Settings(BaseSettings):
     MAX_DOCUMENT_CHUNKS: int = 30
 
     # Rate limiting (per-client sliding window; see app/rate_limit.py).
-    # Finding #39: LLM-facing endpoints accept arbitrary input, so inbound
+    # LLM-facing endpoints accept arbitrary input, so inbound
     # requests are throttled per client IP per scope.
     RATE_LIMIT_ENABLED: bool = True
     RATE_LIMIT_CHAT_LIMIT: int = 30
@@ -274,7 +274,7 @@ class Settings(BaseSettings):
     # How many memories are injected into a prompt at most.
     MEMORY_TOP_K: int = 6
     # Hard token ceiling for the "Relevant project memory" prompt block,
-    # mirroring the MAX_CONTEXT_TOKENS budget discipline (Finding #39).
+    # mirroring the MAX_CONTEXT_TOKENS budget discipline.
     MEMORY_CONTEXT_MAX_TOKENS: int = 800
     # Candidate scan window: only the N most recent memories per project are
     # scored in-process (keeps the Python cosine pass O(400) worst case).
